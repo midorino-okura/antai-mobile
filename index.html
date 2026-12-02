@@ -76,10 +76,27 @@ const closingToOpening={'」':'「','』':'『','）':'（',')':'(','】':'【'}
 let lastEditorValue=editor.value;
 editor.addEventListener('input',e=>{
  const current=editor.value;
- const caret=editor.selectionStart;
- // カーソル直前が閉じ括弧、さらにその直前が対応する開き括弧の場合のみ
- // （つまり括弧内に文字がない空ペアの場合のみ）カーソルを内側へ戻す。
- if(caret>=2){
+ let caret=editor.selectionStart;
+ let movedInsidePair=false;
+
+ // iPhone Safariでは日本語IMEで括弧ペアをまとめて確定すると、
+ // selectionStartがペアの手前になることがある。前回値との差分から
+ // 今回追加された文字列を調べ、ユーザーが空の括弧ペアを入力した場合だけ内側へ移動する。
+ // 自動補完・文字の追加は一切行わない。
+ let prefix=0;
+ while(prefix<lastEditorValue.length&&prefix<current.length&&lastEditorValue[prefix]===current[prefix])prefix++;
+ let oldSuffix=lastEditorValue.length-1,newSuffix=current.length-1;
+ while(oldSuffix>=prefix&&newSuffix>=prefix&&lastEditorValue[oldSuffix]===current[newSuffix]){oldSuffix--;newSuffix--;}
+ const inserted=current.slice(prefix,newSuffix+1);
+ const insertedPair=Object.entries(bracketPairs).find(([open,close])=>inserted===open+close);
+ if(insertedPair&&current.slice(prefix,prefix+2)===insertedPair[0]+insertedPair[1]){
+  editor.setSelectionRange(prefix+1,prefix+1);
+  movedInsidePair=true;
+ }
+
+ // 一文字ずつ入力された場合も、空ペアの直後にカーソルがあるときは内側へ移動。
+ // すでに差分判定で移動した場合は二重に動かさない。
+ if(!movedInsidePair&&caret>=2){
   const close=current[caret-1],open=closingToOpening[close];
   if(open&&current[caret-2]===open){
    editor.setSelectionRange(caret-1,caret-1);
