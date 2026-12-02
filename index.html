@@ -30,14 +30,14 @@ footer{font-size:.8rem;color:var(--muted);padding:10px;text-align:center}
 <main>
 <div class="tabs" id="tabs" aria-label="原稿タブ"></div>
 <div class="filebar"><button class="light" id="open">TXT読み込み</button><button class="light" id="save">TXT保存</button><input type="file" id="file" accept=".txt,text/plain"></div>
-<div class="editorWrap"><div id="markerBackdrop" aria-hidden="true"></div><textarea id="editor" placeholder="ここに文章を入力、または貼り付けてください…" spellcheck="false"></textarea>
+<div class="editorWrap"><div id="markerBackdrop" aria-hidden="true"></div><textarea id="editor" placeholder="ここに文章を入力、または貼り付けてください…" spellcheck="false"></textarea></div>
 <details id="inputDiagnostics" style="margin:10px 0;padding:8px;border:1px solid #c7d5cb;border-radius:10px;background:#fff">
  <summary style="cursor:pointer;font-weight:600">入力診断ログ（括弧テスト用）</summary>
  <p style="font-size:.85rem;color:#667">括弧を入力した後、ここを開いて「ログをコピー」を押してください。入力内容の前後のみを記録します。</p>
  <button type="button" id="copyInputLog" class="light">ログをコピー</button>
  <button type="button" id="clearInputLog" class="light">ログを消去</button>
  <pre id="inputLog" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:11px"></pre>
-</details></div>
+</details>
 <div class="shortcutRow"><button id="insertMarker" class="secondary markerButton">&lt;-</button><button class="memoButton" id="memoBtn1">メモ1</button><button class="memoButton" id="memoBtn2">メモ2</button><button class="memoButton" id="memoBtn3">メモ3</button></div>
 <div class="toolbar"><button id="basic">基本整形</button><button id="wrap" class="secondary">SmartWrap (準備中)</button></div>
 <div class="status" id="status">端末内に自動保存します</div>
