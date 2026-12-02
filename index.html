@@ -81,8 +81,6 @@ editor.addEventListener('scroll',()=>{markerBackdrop.scrollTop=editor.scrollTop;
 const bracketPairs={'「':'」','『':'』','（':'）','(' :')','【':'】'};
 const closingToOpening={'」':'「','』':'『','）':'（',')':'(','】':'【'};
 let lastEditorValue=editor.value;
-let composing=false;
-let compositionStartValue='';
 // 診断専用：IMEイベントとカーソル位置を記録する。入力やカーソルは変更しない。
 const inputLogEl=document.getElementById('inputLog');
 const inputLogLines=[];
@@ -93,48 +91,65 @@ function recordInputEvent(e){
   valueLength:value.length,tail:value.slice(Math.max(0,editor.selectionStart-5),Math.min(value.length,editor.selectionEnd+6))};
  inputLogLines.push(JSON.stringify(item));
  if(inputLogLines.length>100)inputLogLines.shift();
- inputLogEl.textContent=inputLogLines.join('\\n');
+ inputLogEl.textContent=inputLogLines.join('\n');
 }
 ['beforeinput','input','compositionstart','compositionupdate','compositionend','keyup','click'].forEach(type=>editor.addEventListener(type,recordInputEvent));
+// 診断追加：compositionend後のselectionchangeと、JSからのカーソル移動呼び出しを記録する。
+function recordSelectionEvent(e){
+ const value=editor.value;
+ const item={event:e.type,activeElement:document.activeElement===editor?'editor':(document.activeElement?.tagName||null),
+  selectionStart:editor.selectionStart,selectionEnd:editor.selectionEnd,valueLength:value.length,
+  tail:value.slice(Math.max(0,editor.selectionStart-5),Math.min(value.length,editor.selectionEnd+6))};
+ inputLogLines.push(JSON.stringify(item));
+ if(inputLogLines.length>100)inputLogLines.shift();
+ inputLogEl.textContent=inputLogLines.join('\n');
+}
+document.addEventListener('selectionchange',recordSelectionEvent);
+const originalSetSelectionRange=editor.setSelectionRange.bind(editor);
+editor.setSelectionRange=function(start,end,direction){
+ const value=editor.value;
+ const item={event:'setSelectionRange-call',requestedStart:start,requestedEnd:end,
+  selectionStartBefore:editor.selectionStart,selectionEndBefore:editor.selectionEnd,
+  valueLength:value.length,tail:value.slice(Math.max(0,start-5),Math.min(value.length,end+6)),
+  caller:(new Error().stack||'').split('\n').slice(2,5).join(' | ')};
+ inputLogLines.push(JSON.stringify(item));
+ if(inputLogLines.length>100)inputLogLines.shift();
+ inputLogEl.textContent=inputLogLines.join('\n');
+ return originalSetSelectionRange(start,end,direction);
+};
 document.getElementById('copyInputLog').addEventListener('click',async()=>{
- const text=inputLogLines.join('\\n');
+ const text=inputLogLines.join('\n');
  try{await navigator.clipboard.writeText(text);status.textContent='診断ログをコピーしました';}
  catch{inputLogEl.focus();status.textContent='ログを長押ししてコピーしてください';}
 });
 document.getElementById('clearInputLog').addEventListener('click',()=>{inputLogLines.length=0;inputLogEl.textContent='';});
-function findInsertedBracketPair(before,after){
- let prefix=0;
- while(prefix<before.length&&prefix<after.length&&before[prefix]===after[prefix])prefix++;
- let oldSuffix=before.length-1,newSuffix=after.length-1;
- while(oldSuffix>=prefix&&newSuffix>=prefix&&before[oldSuffix]===after[newSuffix]){oldSuffix--;newSuffix--;}
- const inserted=after.slice(prefix,newSuffix+1);
- const pair=Object.entries(bracketPairs).find(([open,close])=>inserted===open+close);
- return pair&&after.slice(prefix,prefix+2)===pair[0]+pair[1]?prefix+1:null;
-}
-editor.addEventListener('compositionstart',()=>{
- composing=true;
- compositionStartValue=editor.value;
-});
-editor.addEventListener('compositionend',()=>{
- const before=compositionStartValue;
- composing=false;
- // iOS Safariはcompositionend後に選択位置を確定し直すことがあるため、
- // イベント処理が終わった次の描画タイミングで空ペアの内側へ移動する。
- requestAnimationFrame(()=>{
-  const target=findInsertedBracketPair(before,editor.value);
-  if(target!==null){editor.setSelectionRange(target,target);}
-  lastEditorValue=editor.value;
-  autosave();
- });
-});
 editor.addEventListener('input',e=>{
  const current=editor.value;
- // IME変換中は触らない。確定後のcompositionendでまとめて判定する。
- if(composing||e.isComposing){lastEditorValue=current;autosave();return;}
  let caret=editor.selectionStart;
- if(caret>=2){
+ let movedInsidePair=false;
+
+ // iPhone Safariでは日本語IMEで括弧ペアをまとめて確定すると、
+ // selectionStartがペアの手前になることがある。前回値との差分から
+ // 今回追加された文字列を調べ、ユーザーが空の括弧ペアを入力した場合だけ内側へ移動する。
+ // 自動補完・文字の追加は一切行わない。
+ let prefix=0;
+ while(prefix<lastEditorValue.length&&prefix<current.length&&lastEditorValue[prefix]===current[prefix])prefix++;
+ let oldSuffix=lastEditorValue.length-1,newSuffix=current.length-1;
+ while(oldSuffix>=prefix&&newSuffix>=prefix&&lastEditorValue[oldSuffix]===current[newSuffix]){oldSuffix--;newSuffix--;}
+ const inserted=current.slice(prefix,newSuffix+1);
+ const insertedPair=Object.entries(bracketPairs).find(([open,close])=>inserted===open+close);
+ if(insertedPair&&current.slice(prefix,prefix+2)===insertedPair[0]+insertedPair[1]){
+  editor.setSelectionRange(prefix+1,prefix+1);
+  movedInsidePair=true;
+ }
+
+ // 一文字ずつ入力された場合も、空ペアの直後にカーソルがあるときは内側へ移動。
+ // すでに差分判定で移動した場合は二重に動かさない。
+ if(!movedInsidePair&&caret>=2){
   const close=current[caret-1],open=closingToOpening[close];
-  if(open&&current[caret-2]===open){editor.setSelectionRange(caret-1,caret-1);}
+  if(open&&current[caret-2]===open){
+   editor.setSelectionRange(caret-1,caret-1);
+  }
  }
  lastEditorValue=editor.value;
  autosave();
