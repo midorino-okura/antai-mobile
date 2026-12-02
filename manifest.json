@@ -1,0 +1,9 @@
+{
+  "name": "あんたい Mobile",
+  "short_name": "あんたい",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f3",
+  "theme_color": "#276749",
+  "description": "スマホで前ロールを作成・整形する試作アプリ"
+}
