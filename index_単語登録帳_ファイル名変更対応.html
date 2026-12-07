@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#276749"><link rel="manifest" href="manifest.json"><title>あんたい Mobile</title>
+<style>
+:root{--green:#276749;--bg:#f3f7f3;--card:#fff;--ink:#24352a;--muted:#64746a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--green);color:white;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:1.35rem}header p{margin:3px 0 0;font-size:.85rem;opacity:.85}.menuBtn{font-size:1.5rem;background:transparent;padding:6px 12px;min-width:44px}
+main{padding:12px;max-width:900px;margin:auto}button{border:0;border-radius:12px;padding:12px 10px;background:var(--green);color:white;font-weight:650;font-size:1rem;min-height:44px}button.secondary{background:#4c8062}button.light{background:#e0ece3;color:var(--green)}
+.tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;padding:3px 1px 10px;scrollbar-width:thin}
+.tab{display:flex;align-items:center;gap:7px;background:#dce9df;color:var(--green);border-radius:12px;padding:7px 9px;flex:0 0 auto;border:1px solid transparent;min-height:42px}
+.tab.active{background:#fff;border-color:#a7c7ae}.tabname{border:0;background:transparent;color:inherit;padding:4px 3px;min-height:auto;font-size:.95rem}.tabclose{border:0;background:transparent;color:inherit;padding:2px 5px;min-height:auto;font-size:1.05rem}.addtab{flex:0 0 44px;padding:8px;font-size:1.25rem}
+.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:5px 0 10px}
+.shortcutRow{display:flex;align-items:stretch;gap:6px;margin:8px 0 4px}.markerButton{width:auto;min-width:86px;padding:9px 8px;flex:0 0 auto}.markerButton span{font-size:.85rem}.memoButton{flex:1;min-width:0;padding:8px 4px;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editorWrap{position:relative;width:100%;min-height:55vh}
+#editor,#markerBackdrop{width:100%;min-height:55vh;resize:vertical;border:1px solid #c7d5cb;border-radius:14px;background:var(--card);padding:14px;font-size:1.05rem;line-height:1.7;font-family:inherit;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4}
+#markerBackdrop{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:var(--ink);}
+#editor{position:relative;background:transparent;color:transparent;caret-color:var(--ink);outline-color:var(--green);}
+#editor::selection{background:#7aa5d855;color:transparent}
+.markerLine{color:var(--markerColor,#b7791f)}
+.status{font-size:.8rem;color:var(--muted);padding:7px 3px}.filebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}input[type=file]{display:none}
+dialog{border:0;border-radius:18px;padding:0;width:min(92vw,480px);box-shadow:0 10px 40px #0003;color:var(--ink)}dialog::backdrop{background:#0005}.dialogInner{padding:18px;background:var(--bg)}
+.dialogHead{display:flex;align-items:center;justify-content:space-between}.dialogHead h2{margin:0;font-size:1.2rem}fieldset{border:1px solid #c7d5cb;border-radius:12px;margin:14px 0;padding:12px}legend{font-weight:700;color:var(--green)}
+label.option{display:flex;gap:10px;align-items:center;padding:9px 4px;font-size:1rem}input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}.preset{padding:12px;border:1px solid #c7d5cb;border-radius:12px;background:white;margin:8px 0}
+footer{font-size:.8rem;color:var(--muted);padding:10px;text-align:center}
+
+.wordbookDialog{width:min(96vw,620px);max-height:90vh;overflow:auto}
+.wordbookIntro{font-size:.9rem;line-height:1.55;color:var(--muted);margin:10px 0}
+.privacyNotice{background:#fff4df;border:1px solid #e8c98e;color:#754b12;border-radius:12px;padding:11px;font-size:.85rem;line-height:1.55;margin:12px 0}
+.wordRows{display:grid;gap:10px;margin:12px 0}
+.wordRow{background:#fff;border:1px solid #c7d5cb;border-radius:12px;padding:11px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.wordRow label{display:grid;gap:5px;font-size:.85rem;font-weight:650;color:var(--muted)}
+.wordRow input,.wordRow select{width:100%;min-width:0;padding:11px;border:1px solid #c7d5cb;border-radius:9px;background:white;color:var(--ink);font:inherit;font-size:1rem}
+.wordRow .wordField{grid-column:1/-1}
+.wordActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wordActions button{flex:1;min-width:110px}
+.wordRowHead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.8rem}
+.wordRemove{min-height:34px;padding:5px 10px;background:#f7e5e5;color:#8b3030;font-size:.85rem}
+@media(min-width:520px){.wordRow{grid-template-columns:1fr 1.3fr  .8fr;align-items:end}.wordRow .wordField{grid-column:auto}.wordRowHead{grid-column:1/-1}}
+</style></head><body>
+<header><div><h1>あんたい</h1><p>Mobile · 前ロール編集</p></div><button class="menuBtn" id="menu" aria-label="設定メニュー">☰</button></header>
+<main>
+<div class="tabs" id="tabs" aria-label="原稿タブ"></div>
+<div class="filebar"><button class="light" id="open">TXT読み込み</button><button class="light" id="save">TXT保存</button><input type="file" id="file" accept=".txt,text/plain"></div>
+<div class="editorWrap"><div id="markerBackdrop" aria-hidden="true"></div><textarea id="editor" placeholder="ここに文章を入力、または貼り付けてください…" spellcheck="false"></textarea></div>
+
+<div class="shortcutRow"><button id="insertMarker" class="secondary markerButton">&lt;-</button><button class="memoButton" id="memoBtn1">メモ1</button><button class="memoButton" id="memoBtn2">メモ2</button><button class="memoButton" id="memoBtn3">メモ3</button></div>
+<div class="toolbar"><button id="basic">基本整形</button><button id="wrap" class="secondary">SmartWrap (準備中)</button></div>
+<div style="margin:8px 0 12px"><button id="openWordbook" class="light" style="width:100%">単語登録帳</button></div>
+<div class="status" id="status">原稿はブラウザに保存されません。必要な場合はTXT保存してください。</div>
+</main><footer>原稿は端末内にもサーバーにも保存されません。必要な場合はTXT保存してください。</footer>
+
+<dialog id="wordbook" class="wordbookDialog">
+ <div class="dialogInner">
+  <div class="dialogHead"><h2>単語登録帳</h2><button class="light" id="closeWordbook">閉じる</button></div>
+  <p class="wordbookIntro">読み・単語・品詞を入力して、Windows IME用の登録テキストを書き出します。</p>
+  <div class="privacyNotice"><strong>機密保持について</strong><br>入力内容はこのページを開いている間だけメモリ上で扱います。ブラウザやサーバーには保存・送信しません。ページを閉じる、または再読み込みすると入力内容は失われます。書き出したファイルは端末のダウンロード先に保存されます。</div>
+  <label style="display:grid;gap:6px;font-size:.9rem;font-weight:650;margin:12px 0">出力ファイル名
+   <input id="wordbookFilename" type="text" value="単語登録帳" maxlength="80" autocomplete="off" spellcheck="false" style="width:100%;padding:11px;border:1px solid #c7d5cb;border-radius:9px;background:white;color:var(--ink);font:inherit">
+  </label>
+  <div id="wordRows" class="wordRows"></div>
+  <div class="wordActions">
+   <button type="button" id="addWordRow" class="secondary">＋ 行を追加</button>
+   <button type="button" id="exportWordbook">IME書き出し</button>
+   <button type="button" id="clearWordbook" class="light">入力を全消去</button>
+  </div>
+  <p class="wordbookIntro" id="wordbookStatus" aria-live="polite">品詞の初期値は「固有名詞」です。</p>
+ </div>
+</dialog>
+
+<dialog id="settings"><div class="dialogInner">
+<div class="dialogHead"><h2>整形設定</h2><button class="light" id="close">閉じる</button></div>
+<div class="preset"><strong>基本セット</strong><p>通常はこちら。標準の整形項目をまとめて適用します。</p><button id="preset" class="secondary">基本セットに戻す</button></div>
+
+<fieldset><legend>こだわり設定</legend>
+<label class="option"><input type="checkbox" id="half">全角英数字・記号を半角に変換</label>
+<label class="option"><input type="checkbox" id="spaces">空白・タブを削除</label>
+<label class="option"><input type="checkbox" id="punct">句点改行＋空行</label>
+<label class="option"><input type="checkbox" id="punctProtect">括弧内の句点では改行しない</label>
+<label class="option"><input type="checkbox" id="brackets">『』を「」に変換</label>
+<label class="option"><input type="checkbox" id="slashBreak">全角スラッシュ「／」の後で改行</label>
+<label class="option"><input type="checkbox" id="slashProtect">括弧内のスラッシュ改行を保護</label>
+</fieldset><fieldset><legend>Fキー代替メモボタン</legend><p style="font-size:.85rem;color:var(--muted)">編集画面の3つのボタンに、表示名と挿入する文字を設定できます。ボタンを押すとカーソル位置（選択範囲がある場合は置き換え）に文字を挿入します。</p><p role="note" style="font-size:.85rem;color:#8a4b08;background:#fff4df;border:1px solid #e8c98e;border-radius:9px;padding:10px;margin:10px 0"><strong>注意：</strong>メモの表示名・登録内容は、このブラウザ内に保存されます。個人情報や、守秘義務・機密保持が必要な内容など、残してはいけない情報は登録しないでください。</p>
+<div class="preset"><label>ボタン1の表示名 <input id="memoLabel1" type="text" maxlength="12" placeholder="メモ1" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></label><label style="display:block;margin-top:8px">挿入する文字<textarea id="memoText1" rows="2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></textarea></label></div>
+<div class="preset"><label>ボタン2の表示名 <input id="memoLabel2" type="text" maxlength="12" placeholder="メモ2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></label><label style="display:block;margin-top:8px">挿入する文字<textarea id="memoText2" rows="2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></textarea></label></div>
+<div class="preset"><label>ボタン3の表示名 <input id="memoLabel3" type="text" maxlength="12" placeholder="メモ3" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></label><label style="display:block;margin-top:8px">挿入する文字<textarea id="memoText3" rows="2" style="width:100%;padding:10px;border-radius:8px;border:1px solid #c7d5cb;margin-top:5px"></textarea></label></div></fieldset>
+<fieldset><legend>表示補助</legend><label class="option"><input type="checkbox" id="markerHighlight">「&lt;-」行を色分け表示</label><label class="option">表示色 <input type="color" id="markerColor" value="#b7791f"></label><p style="font-size:.85rem;color:var(--muted)">「&lt;-」で始まる行と、その画面上の折り返し行も色分けします。TXTには色は保存されません。</p></fieldset><button id="applySettings">設定を保存</button></div></dialog>
+<script>
+const editor=document.getElementById('editor'),status=document.getElementById('status'),dlg=document.getElementById('settings'),tabsEl=document.getElementById('tabs');
+const SETTINGS_KEY='antai-mobile-format-v1',defaults={half:true,spaces:true,punct:true,punctProtect:false,brackets:true,slashBreak:false,slashProtect:true};
+const markerBackdrop=document.getElementById('markerBackdrop'),markerDefaults={markerHighlight:true,markerColor:'#b7791f'};
+const MEMO_KEY='antai-mobile-memos-v1',memoDefaults=[{label:'メモ1',text:''},{label:'メモ2',text:''},{label:'メモ3',text:''}];
+// 旧版で保存されていた原稿本文・タブ情報・自動保存設定を削除する。
+// 今後localStorageに残すのは整形設定・表示設定・メモ設定のみ。
+['antai-mobile-docs-v1','antai-mobile-draft-v2','antai-mobile-autosave-v1'].forEach(k=>localStorage.removeItem(k));
+let memos=JSON.parse(localStorage.getItem(MEMO_KEY)||'null');if(!Array.isArray(memos)||memos.length!==3)memos=memoDefaults.map(x=>({...x}));
+let opts={...defaults,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')};let markerOpts={...markerDefaults,...JSON.parse(localStorage.getItem('antai-mobile-marker-v1')||'{}')};
+let docs=[{id:Date.now(),name:'原稿1',text:''}];
+let activeId=docs[0].id;
+function persist(){} // 原稿本文・タブ情報はブラウザに保存しない。
+function activeDoc(){return docs.find(d=>d.id===activeId)||docs[0];}
+function autosave(){activeDoc().text=editor.value;status.textContent='原稿はブラウザに保存されません。必要な場合はTXT保存してください。';renderMarkerBackdrop();}
+function renderMarkerBackdrop(){markerBackdrop.style.setProperty('--markerColor',markerOpts.markerColor);if(!markerOpts.markerHighlight){markerBackdrop.textContent=editor.value;return;}const lines=editor.value.split('\n');markerBackdrop.innerHTML=lines.map(line=>line.startsWith('<-')?'<span class=\"markerLine\">'+escapeHTML(line||' ')+'</span>':escapeHTML(line||' ')).join('\n');markerBackdrop.scrollTop=editor.scrollTop;markerBackdrop.scrollLeft=editor.scrollLeft;}
+function escapeHTML(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');}
+editor.addEventListener('scroll',()=>{markerBackdrop.scrollTop=editor.scrollTop;markerBackdrop.scrollLeft=editor.scrollLeft;});
+// 括弧ペアが入力され、内側が空のときだけカーソルを内側へ移動する。
+// 閉じ括弧の自動挿入は行わない。ペアの変換入力にも対応。
+const bracketPairs={'「':'」','『':'』','（':'）','(' :')','【':'】'};
+const closingToOpening={'」':'「','』':'『','）':'（',')':'(','】':'【'};
+let lastEditorValue=editor.value;
+editor.addEventListener('input',e=>{
+ const current=editor.value;
+ let caret=editor.selectionStart;
+ let movedInsidePair=false;
+
+ // iPhone Safariでは日本語IMEで括弧ペアをまとめて確定すると、
+ // selectionStartがペアの手前になることがある。前回値との差分から
+ // 今回追加された文字列を調べ、ユーザーが空の括弧ペアを入力した場合だけ内側へ移動する。
+ // 自動補完・文字の追加は一切行わない。
+ let prefix=0;
+ while(prefix<lastEditorValue.length&&prefix<current.length&&lastEditorValue[prefix]===current[prefix])prefix++;
+ let oldSuffix=lastEditorValue.length-1,newSuffix=current.length-1;
+ while(oldSuffix>=prefix&&newSuffix>=prefix&&lastEditorValue[oldSuffix]===current[newSuffix]){oldSuffix--;newSuffix--;}
+ const inserted=current.slice(prefix,newSuffix+1);
+ const insertedPair=Object.entries(bracketPairs).find(([open,close])=>inserted===open+close);
+ if(insertedPair&&current.slice(prefix,prefix+2)===insertedPair[0]+insertedPair[1]){
+  editor.setSelectionRange(prefix+1,prefix+1);
+  movedInsidePair=true;
+ }
+
+ // 一文字ずつ入力された場合も、空ペアの直後にカーソルがあるときは内側へ移動。
+ // すでに差分判定で移動した場合は二重に動かさない。
+ if(!movedInsidePair&&caret>=2){
+  const close=current[caret-1],open=closingToOpening[close];
+  if(open&&current[caret-2]===open){
+   editor.setSelectionRange(caret-1,caret-1);
+  }
+ }
+ lastEditorValue=editor.value;
+ autosave();
+});
+document.getElementById('insertMarker').onclick=()=>{const start=editor.selectionStart,end=editor.selectionEnd;editor.setRangeText('<-',start,end,'end');editor.focus();autosave();};
+function renderMemoButtons(){memos.forEach((m,i)=>{const b=document.getElementById('memoBtn'+(i+1));b.textContent=m.label||('メモ'+(i+1));b.title=m.text||'未設定';b.disabled=!m.text;b.style.opacity=m.text?'1':'.55';});}
+function insertMemo(i){const text=memos[i].text;if(!text)return;const start=editor.selectionStart,end=editor.selectionEnd;editor.setRangeText(text,start,end,'end');const pairs=['「」','『』','（）','()','【】'];if(pairs.includes(text)){editor.setSelectionRange(start+1,start+1);}editor.focus();autosave();}
+for(let i=0;i<3;i++)document.getElementById('memoBtn'+(i+1)).onclick=()=>insertMemo(i);
+renderMemoButtons();
+function renderTabs(){
+ tabsEl.innerHTML='';
+ docs.forEach(d=>{
+  const wrapper=document.createElement('div');wrapper.className='tab'+(d.id===activeId?' active':'');
+  const name=document.createElement('button');name.className='tabname';name.textContent=d.name;name.title='ダブルクリックで名前変更';
+  name.onclick=()=>switchTab(d.id);name.ondblclick=(e)=>{e.stopPropagation();renameTab(d.id)};
+  const close=document.createElement('button');close.className='tabclose';close.textContent='×';close.setAttribute('aria-label',d.name+'を閉じる');
+  close.onclick=()=>deleteTab(d.id);
+  wrapper.append(name,close);tabsEl.append(wrapper);
+ });
+ const add=document.createElement('button');add.className='addtab';add.textContent='＋';add.title='新しい原稿';add.onclick=createTab;tabsEl.append(add);
+}
+function switchTab(id){autosave();activeId=id;editor.value=activeDoc().text;lastEditorValue=editor.value;renderMarkerBackdrop();renderTabs();status.textContent=activeDoc().name+'を編集中';}
+function createTab(){autosave();const d={id:Date.now()+Math.random(),name:'原稿'+(docs.length+1),text:''};docs.push(d);activeId=d.id;editor.value='';lastEditorValue=editor.value;renderMarkerBackdrop();persist();renderTabs();editor.focus();status.textContent='新しい原稿を作成しました';}
+function renameTab(id){const d=docs.find(x=>x.id===id);if(!d)return;const n=prompt('原稿名を入力してください',d.name);if(n!==null&&n.trim()){d.name=n.trim();persist();renderTabs();status.textContent='原稿名を変更しました';}}
+function deleteTab(id){if(docs.length===1){alert('最後の1つの原稿は削除できません。');return;}const d=docs.find(x=>x.id===id);if(!d)return;if(!confirm('「'+d.name+'」を削除しますか？\n本文も削除されます。'))return;docs=docs.filter(x=>x.id!==id);if(activeId===id){activeId=docs[0].id;editor.value=activeDoc().text;lastEditorValue=editor.value;renderMarkerBackdrop();}persist();renderTabs();status.textContent='原稿を削除しました';}
+editor.value=activeDoc().text;lastEditorValue=editor.value;renderTabs();renderMarkerBackdrop();
+function setChecks(){for(const k of Object.keys(defaults))document.getElementById(k).checked=!!opts[k];document.getElementById('markerHighlight').checked=!!markerOpts.markerHighlight;document.getElementById('markerColor').value=markerOpts.markerColor;memos.forEach((m,i)=>{document.getElementById('memoLabel'+(i+1)).value=m.label;document.getElementById('memoText'+(i+1)).value=m.text;});}
+function readChecks(){for(const k of Object.keys(defaults))opts[k]=document.getElementById(k).checked;}
+document.getElementById('menu').onclick=()=>{setChecks();dlg.showModal()};document.getElementById('close').onclick=()=>dlg.close();
+document.getElementById('preset').onclick=()=>{opts={...defaults};markerOpts={...markerDefaults};setChecks();};
+document.getElementById('applySettings').onclick=()=>{
+ readChecks();localStorage.setItem(SETTINGS_KEY,JSON.stringify(opts));markerOpts.markerHighlight=document.getElementById('markerHighlight').checked;markerOpts.markerColor=document.getElementById('markerColor').value;localStorage.setItem('antai-mobile-marker-v1',JSON.stringify(markerOpts));memos=memos.map((m,i)=>({label:document.getElementById('memoLabel'+(i+1)).value.trim()||('メモ'+(i+1)),text:document.getElementById('memoText'+(i+1)).value}));localStorage.setItem(MEMO_KEY,JSON.stringify(memos));renderMemoButtons();renderMarkerBackdrop();
+ dlg.close();status.textContent='設定を保存しました（原稿本文は保存されません）';
+};
+function halfwidth(s){return s.replace(/[！-～]/g,c=>c==='／'?c:String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');}
+function slashBreakOutsideParens(s){const pairs={'（':'）','(' :')','「':'」','【':'】','『':'』'};const closers=new Set(Object.values(pairs));let out='',stack=[];for(let i=0;i<s.length;i++){const c=s[i];if(pairs[c])stack.push(pairs[c]);else if(closers.has(c)&&stack.length&&stack[stack.length-1]===c)stack.pop();out+=c;if(c==='／'&&stack.length===0&&s[i+1]!=='\n'&&s[i+1]!=='\r')out+='\n';}return out;}
+function punctuationBreakOutsideBrackets(s){
+ const pairs={'「':'」','『':'』','（':'）','(' :')','【':'】'};
+ const closing=new Set(Object.values(pairs));let stack=[],out='';
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(pairs[c])stack.push(pairs[c]);
+  else if(closing.has(c)&&stack.length&&stack[stack.length-1]===c)stack.pop();
+  if(stack.length===0&&/[。！？!?]/.test(c)){
+   out+=c;while(i+1<s.length&&/[ \t　\r\n]/.test(s[i+1]))i++;
+   out+='\n\n';
+  }else out+=c;
+ }
+ return out.replace(/\n{3,}/g,'\n\n');
+}
+document.getElementById('basic').onclick=()=>{let s=editor.value;if(opts.half)s=halfwidth(s);if(opts.spaces)s=s.replace(/[ \t　]+/g,'');if(opts.brackets)s=s.replace(/『/g,'「').replace(/』/g,'」');if(opts.slashBreak)s=opts.slashProtect?slashBreakOutsideParens(s):s.replace(/／(?!\r?\n)/g,'／\n');if(opts.punct)s=opts.punctProtect?punctuationBreakOutsideBrackets(s):s.replace(/([。！？!?])[ \t　]*(?:\r?\n)*/g,'$1\n\n').replace(/\n{3,}/g,'\n\n');editor.value=s;lastEditorValue=editor.value;autosave();};
+document.getElementById('wrap').onclick=()=>alert('SmartWrapは次の開発段階で実装します。');
+document.getElementById('save').onclick=()=>{const blob=new Blob([editor.value],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='前ロール.txt';a.click();URL.revokeObjectURL(url);status.textContent='TXTファイルを保存しました';};
+document.getElementById('open').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{editor.value=r.result;lastEditorValue=editor.value;autosave();};r.readAsText(f);e.target.value='';});
+
+// 単語登録帳：入力データはDOM/メモリ上だけで扱い、Web Storage等には保存しない。
+const wordbookDlg=document.getElementById('wordbook');
+const wordRows=document.getElementById('wordRows');
+const wordbookStatus=document.getElementById('wordbookStatus');
+let wordRowCount=0;
+function addWordRow(reading='',word='',part='固有名詞'){
+ const id=++wordRowCount;
+ const row=document.createElement('div');
+ row.className='wordRow';
+ row.innerHTML=`<div class="wordRowHead"><span>登録単語 ${id}</span><button type="button" class="wordRemove">この行を削除</button></div>
+ <label>読み<input class="wordReading" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="よみ"></label>
+ <label class="wordField">単語<input class="wordText" type="text" autocomplete="off" spellcheck="false" placeholder="登録する単語"></label>
+ <label>品詞<select class="wordPart"><option value="固有名詞">固有名詞</option><option value="名詞">名詞</option></select></label>`;
+ row.querySelector('.wordReading').value=reading;
+ row.querySelector('.wordText').value=word;
+ row.querySelector('.wordPart').value=part;
+ row.querySelector('.wordRemove').addEventListener('click',()=>{
+  row.remove();
+  renumberWordRows();
+  if(!wordRows.children.length)addWordRow();
+ });
+ wordRows.append(row);
+ row.querySelector('.wordReading').addEventListener('input',()=>{
+  const rows=[...wordRows.querySelectorAll('.wordRow')];
+  if(rows[rows.length-1]===row && row.querySelector('.wordReading').value.trim())addWordRow();
+ });
+}
+function renumberWordRows(){
+ [...wordRows.querySelectorAll('.wordRow')].forEach((row,i)=>{
+  row.querySelector('.wordRowHead span').textContent=`登録単語 ${i+1}`;
+ });
+}
+document.getElementById('openWordbook').addEventListener('click',()=>{
+ if(!wordRows.children.length)addWordRow();
+ wordbookDlg.showModal();
+});
+document.getElementById('closeWordbook').addEventListener('click',()=>wordbookDlg.close());
+document.getElementById('addWordRow').addEventListener('click',()=>addWordRow());
+document.getElementById('clearWordbook').addEventListener('click',()=>{
+ if(!confirm('入力内容をすべて消去しますか？'))return;
+ wordRows.replaceChildren();
+ addWordRow();
+ wordbookStatus.textContent='入力内容を消去しました。';
+});
+document.getElementById('exportWordbook').addEventListener('click',()=>{
+ const entries=[...wordRows.querySelectorAll('.wordRow')].map(row=>({
+  reading:row.querySelector('.wordReading').value.trim(),
+  word:row.querySelector('.wordText').value.trim(),
+  part:row.querySelector('.wordPart').value
+ })).filter(x=>x.reading&&x.word);
+ if(!entries.length){
+  wordbookStatus.textContent='書き出せる単語がありません。読みと単語を入力してください。';
+  return;
+ }
+ // Windows IME向けのタブ区切り。空行・未入力行は出力しない。
+ const text=entries.map(x=>`${x.reading}\t${x.word}\t${x.part}\t`).join('\r\n');
+ const blob=new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ let filename=document.getElementById('wordbookFilename').value.trim()||'単語登録帳';
+ // Windowsで使用できないファイル名の文字を除去し、拡張子を補う。
+ filename=filename.replace(/[\\\\/:*?"<>|]/g,'_').replace(/[. ]+$/,'');
+ if(!filename)filename='単語登録帳';
+ if(!/\\.txt$/i.test(filename))filename+='.txt';
+ const a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ wordbookStatus.textContent=`${entries.length}件を書き出しました。入力内容はこの画面に残っています（保存はされていません）。`;
+});
+wordbookDlg.addEventListener('close',()=>{
+ // 閉じた時点でフォーム内容を破棄する。
+ wordRows.replaceChildren();
+ wordRowCount=0;
+ wordbookStatus.textContent='品詞の初期値は「固有名詞」です。';
+});
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
