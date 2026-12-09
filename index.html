@@ -25,17 +25,50 @@ dialog{border:0;border-radius:18px;padding:0;width:min(92vw,480px);box-shadow:0 
 .dialogHead{display:flex;align-items:center;justify-content:space-between}.dialogHead h2{margin:0;font-size:1.2rem}fieldset{border:1px solid #c7d5cb;border-radius:12px;margin:14px 0;padding:12px}legend{font-weight:700;color:var(--green)}
 label.option{display:flex;gap:10px;align-items:center;padding:9px 4px;font-size:1rem}input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}.preset{padding:12px;border:1px solid #c7d5cb;border-radius:12px;background:white;margin:8px 0}
 footer{font-size:.8rem;color:var(--muted);padding:10px;text-align:center}
+
+.wordbookDialog{width:min(96vw,620px);max-height:90vh;overflow:auto}
+.wordbookIntro{font-size:.9rem;line-height:1.55;color:var(--muted);margin:10px 0}
+.privacyNotice{background:#fff4df;border:1px solid #e8c98e;color:#754b12;border-radius:12px;padding:11px;font-size:.85rem;line-height:1.55;margin:12px 0}
+.wordRows{display:grid;gap:10px;margin:12px 0}
+.wordRow{background:#fff;border:1px solid #c7d5cb;border-radius:12px;padding:11px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.wordRow label{display:grid;gap:5px;font-size:.85rem;font-weight:650;color:var(--muted)}
+.wordRow input,.wordRow select{width:100%;min-width:0;padding:11px;border:1px solid #c7d5cb;border-radius:9px;background:white;color:var(--ink);font:inherit;font-size:1rem}
+.wordRow .wordField{grid-column:1/-1}
+.wordActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wordActions button{flex:1;min-width:110px}
+.wordRowHead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.8rem}
+.wordRemove{min-height:34px;padding:5px 10px;background:#f7e5e5;color:#8b3030;font-size:.85rem}
+@media(min-width:520px){.wordRow{grid-template-columns:1fr 1.3fr  .8fr;align-items:end}.wordRow .wordField{grid-column:auto}.wordRowHead{grid-column:1/-1}}
 </style></head><body>
 <header><div><h1>あんたい</h1><p>Mobile · 前ロール編集</p></div><button class="menuBtn" id="menu" aria-label="設定メニュー">☰</button></header>
 <main>
 <div class="tabs" id="tabs" aria-label="原稿タブ"></div>
-<div class="filebar"><button class="light" id="open">TXT読み込み</button><button class="light" id="save">TXT保存</button><input type="file" id="file" accept=".txt,text/plain"></div>
+<div class="filebar" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="light" id="open">TXT読み込み</button><button class="light" id="save">TXT保存</button><button class="light" id="openWordbook">単語登録帳</button><input type="file" id="file" accept=".txt,text/plain"></div>
 <div class="editorWrap"><div id="markerBackdrop" aria-hidden="true"></div><textarea id="editor" placeholder="ここに文章を入力、または貼り付けてください…" spellcheck="false"></textarea></div>
 
 <div class="shortcutRow"><button id="insertMarker" class="secondary markerButton">&lt;-</button><button class="memoButton" id="memoBtn1">メモ1</button><button class="memoButton" id="memoBtn2">メモ2</button><button class="memoButton" id="memoBtn3">メモ3</button></div>
 <div class="toolbar"><button id="basic">基本整形</button><button id="wrap" class="secondary">SmartWrap (準備中)</button></div>
 <div class="status" id="status">原稿はブラウザに保存されません。必要な場合はTXT保存してください。</div>
 </main><footer>原稿は端末内にもサーバーにも保存されません。必要な場合はTXT保存してください。</footer>
+
+<dialog id="wordbook" class="wordbookDialog">
+ <div class="dialogInner">
+  <div class="dialogHead"><h2>単語登録帳</h2><button class="light" id="closeWordbook">閉じる</button></div>
+  <p class="wordbookIntro">読み・単語・品詞を入力して、Windows IME用の登録テキストを書き出します。</p>
+  <div class="privacyNotice"><strong>機密保持について</strong><br>入力内容はこのページを開いている間だけメモリ上で扱います。ブラウザやサーバーには保存・送信しません。ページを閉じる、または再読み込みすると入力内容は失われます。書き出したファイルは端末のダウンロード先に保存されます。</div>
+  <label style="display:grid;gap:6px;font-size:.9rem;font-weight:650;margin:12px 0">出力ファイル名
+   <input id="wordbookFilename" type="text" value="単語登録帳" maxlength="80" autocomplete="off" spellcheck="false" style="width:100%;padding:11px;border:1px solid #c7d5cb;border-radius:9px;background:white;color:var(--ink);font:inherit">
+  </label>
+  <div id="wordRows" class="wordRows"></div>
+  <div class="wordActions">
+   <button type="button" id="addWordRow" class="secondary">＋ 行を追加</button>
+   <button type="button" id="exportWordbook">IME書き出し</button>
+   <button type="button" id="clearWordbook" class="light">入力を全消去</button>
+  </div>
+  <p class="wordbookIntro" id="wordbookStatus" aria-live="polite">品詞の初期値は「固有名詞」です。</p>
+ </div>
+</dialog>
+
 <dialog id="settings"><div class="dialogInner">
 <div class="dialogHead"><h2>整形設定</h2><button class="light" id="close">閉じる</button></div>
 <div class="preset"><strong>基本セット</strong><p>通常はこちら。標準の整形項目をまとめて適用します。</p><button id="preset" class="secondary">基本セットに戻す</button></div>
@@ -158,5 +191,82 @@ document.getElementById('wrap').onclick=()=>alert('SmartWrapは次の開発段�
 document.getElementById('save').onclick=()=>{const blob=new Blob([editor.value],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='前ロール.txt';a.click();URL.revokeObjectURL(url);status.textContent='TXTファイルを保存しました';};
 document.getElementById('open').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{editor.value=r.result;lastEditorValue=editor.value;autosave();};r.readAsText(f);e.target.value='';});
+
+// 単語登録帳：入力データはDOM/メモリ上だけで扱い、Web Storage等には保存しない。
+const wordbookDlg=document.getElementById('wordbook');
+const wordRows=document.getElementById('wordRows');
+const wordbookStatus=document.getElementById('wordbookStatus');
+let wordRowCount=0;
+function addWordRow(reading='',word='',part='固有名詞'){
+ const id=++wordRowCount;
+ const row=document.createElement('div');
+ row.className='wordRow';
+ row.innerHTML=`<div class="wordRowHead"><span>登録単語 ${id}</span><button type="button" class="wordRemove">この行を削除</button></div>
+ <label>読み<input class="wordReading" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="よみ"></label>
+ <label class="wordField">単語<input class="wordText" type="text" autocomplete="off" spellcheck="false" placeholder="登録する単語"></label>
+ <label>品詞<select class="wordPart"><option value="固有名詞">固有名詞</option><option value="名詞">名詞</option></select></label>`;
+ row.querySelector('.wordReading').value=reading;
+ row.querySelector('.wordText').value=word;
+ row.querySelector('.wordPart').value=part;
+ row.querySelector('.wordRemove').addEventListener('click',()=>{
+  row.remove();
+  renumberWordRows();
+  if(!wordRows.children.length)addWordRow();
+ });
+ wordRows.append(row);
+ row.querySelector('.wordReading').addEventListener('input',()=>{
+  const rows=[...wordRows.querySelectorAll('.wordRow')];
+  if(rows[rows.length-1]===row && row.querySelector('.wordReading').value.trim())addWordRow();
+ });
+}
+function renumberWordRows(){
+ [...wordRows.querySelectorAll('.wordRow')].forEach((row,i)=>{
+  row.querySelector('.wordRowHead span').textContent=`登録単語 ${i+1}`;
+ });
+}
+document.getElementById('openWordbook').addEventListener('click',()=>{
+ if(!wordRows.children.length)addWordRow();
+ wordbookDlg.showModal();
+});
+document.getElementById('closeWordbook').addEventListener('click',()=>wordbookDlg.close());
+document.getElementById('addWordRow').addEventListener('click',()=>addWordRow());
+document.getElementById('clearWordbook').addEventListener('click',()=>{
+ if(!confirm('入力内容をすべて消去しますか？'))return;
+ wordRows.replaceChildren();
+ addWordRow();
+ wordbookStatus.textContent='入力内容を消去しました。';
+});
+document.getElementById('exportWordbook').addEventListener('click',()=>{
+ const entries=[...wordRows.querySelectorAll('.wordRow')].map(row=>({
+  reading:row.querySelector('.wordReading').value.trim(),
+  word:row.querySelector('.wordText').value.trim(),
+  part:row.querySelector('.wordPart').value
+ })).filter(x=>x.reading&&x.word);
+ if(!entries.length){
+  wordbookStatus.textContent='書き出せる単語がありません。読みと単語を入力してください。';
+  return;
+ }
+ // Windows IME向けのタブ区切り。空行・未入力行は出力しない。
+ const text=entries.map(x=>`${x.reading}\t${x.word}\t${x.part}\t`).join('\r\n');
+ const blob=new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ let filename=document.getElementById('wordbookFilename').value.trim()||'単語登録帳';
+ // Windowsで使用できないファイル名の文字を除去し、拡張子を補う。
+ filename=filename.replace(/[\\\\/:*?"<>|]/g,'_').replace(/[. ]+$/,'');
+ if(!filename)filename='単語登録帳';
+ if(!/\\.txt$/i.test(filename))filename+='.txt';
+ const a=document.createElement('a');
+ a.href=url;a.download=filename;a.style.display='none';
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ wordbookStatus.textContent=`${entries.length}件を書き出しました。入力内容はこの画面に残っています（保存はされていません）。`;
+});
+wordbookDlg.addEventListener('close',()=>{
+ // 閉じた時点でフォーム内容を破棄する。
+ wordRows.replaceChildren();
+ wordRowCount=0;
+ wordbookStatus.textContent='品詞の初期値は「固有名詞」です。';
+});
+
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
